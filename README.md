@@ -5,9 +5,9 @@
 Yuan Fang¹, Yixuan Wang¹, Peng-Hao Hsu¹, Richard Cheng², Changxi Zheng¹, Katherine Liu², and Yunzhu Li¹<br>
 ¹ Columbia University · ² Toyota Research Institute
 
-[Project website](https://yfang777.github.io/UniKey_Blog/) · [Paper](https://yfang777.github.io/UniKey_Blog/UniKey.pdf) · [Video](docs/hero.mp4) · [BibTeX](docs/unikey.bib)
+[Project website](https://yfang777.github.io/UniKey_Blog/) · [Paper](https://yfang777.github.io/UniKey_Blog/UniKey.pdf) · [Watch video (1 min)](docs/hero.mp4) · [BibTeX](docs/unikey.bib)
 
-<video src="docs/hero.mp4" poster="docs/hero.jpg" width="100%" controls muted loop playsinline aria-label="Four real-world robot rollouts with keypoint overlays"></video>
+[![Watch four real-world robot rollouts with keypoint overlays (60 seconds)](docs/hero.jpg)](docs/hero.mp4)
 
 UniKey uses the same keypoint programs to generate expert demonstrations, detect policy errors, and plan recoveries. This release includes three MuJoCo tasks — Hang Mug, Arrange Table, and Flip and Arrange Shoe.
 
