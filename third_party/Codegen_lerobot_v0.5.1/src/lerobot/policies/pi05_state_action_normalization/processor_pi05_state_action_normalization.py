@@ -1,0 +1,4 @@
+from lerobot.policies.pi05.processor_pi05 import make_pi05_pre_post_processors
+
+
+make_pi05_state_action_normalization_pre_post_processors = make_pi05_pre_post_processors

@@ -13,3 +13,7 @@ checkpoints/
 *.log
 MUJOCO_LOG.TXT
 .DS_Store
+
+# Local Python builds
+/third_party/*/build/
+/third_party/*/dist/

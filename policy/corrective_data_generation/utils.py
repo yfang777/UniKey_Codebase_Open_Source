@@ -86,7 +86,7 @@ def planner_features_to_dataframe(features):
     suitable for parquet storage (images and pointcloud columns dropped)."""
     df = pd.DataFrame(features)
     drop_cols = [c for c in df.columns
-                 if c == "render_qpos" or c.startswith("observation.images.")
+                 if c.startswith("observation.images.")
                  or c.startswith("observation.pointcloud")]
     if drop_cols:
         df = df.drop(columns=drop_cols)

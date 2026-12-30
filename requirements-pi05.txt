@@ -1,0 +1,4 @@
+# Optional JAX policy. Install the same PyTorch build as for requirements.txt first.
+-r requirements.txt
+./third_party/Codegen_Openpi/packages/openpi-client
+./third_party/Codegen_Openpi

@@ -1,28 +1,23 @@
-# UniKey: Keypoints as a Unified Interface for Scalable Data Generation and Policy Learning
+# UniKey
 
-**Authors**
+**Keypoints as a Unified Interface for Scalable Data Generation and Policy Learning**
 
-Yuan Fang¹, Yixuan Wang¹, Peng-Hao Hsu¹, Richard Cheng², Changxi Zheng¹, Katherine Liu², and Yunzhu Li¹
-
+Yuan Fang¹, Yixuan Wang¹, Peng-Hao Hsu¹, Richard Cheng², Changxi Zheng¹, Katherine Liu², and Yunzhu Li¹<br>
 ¹ Columbia University · ² Toyota Research Institute
 
-[Project website](https://yfang777.github.io/UniKey_Blog/)
+[Project website](https://yfang777.github.io/UniKey_Blog/) · [Paper](https://yfang777.github.io/UniKey_Blog/UniKey.pdf) · [Video](docs/hero.mp4) · [BibTeX](docs/unikey.bib)
 
-UniKey generates robot manipulation demonstrations in MuJoCo and uses them to train RGB policies. An xArm7 follows a task program, a geometric judge checks the trajectory, and two cameras record the successful episode. The policy training code comes from Codegen_Datagen.
+<video src="docs/hero.mp4" poster="docs/hero.jpg" width="100%" controls muted loop playsinline aria-label="Four real-world robot rollouts with keypoint overlays"></video>
 
-| Task | What the robot does | Keypoints |
-| --- | --- | ---: |
-| `hang_mug` | Hang a mug on a rack | 13 |
-| `arrange_table` | Arrange a fork and spoon around a bowl | 15 |
-| `flip_then_arrange_shoe` | Flip the right shoe and place it beside the left shoe on a tray | 18 |
+UniKey uses the same keypoint programs to generate expert demonstrations, detect policy errors, and plan recoveries. This release includes three MuJoCo tasks — Hang Mug, Arrange Table, and Flip and Arrange Shoe.
 
-## Install
+## Installation
 
-Use Linux x86-64 with Python 3.12, FFmpeg shared libraries, and an EGL-capable graphics driver. From a fresh clone, install the CPU environment and enable headless rendering.
+Use Linux x86-64, Python 3.12, FFmpeg shared libraries, and an EGL-capable graphics driver. The CPU setup includes the bundled LeRobot fork.
 
 ```bash
-git clone https://github.com/yfang777/UniKey.git
-cd UniKey
+git clone https://github.com/yfang777/UniKey_Codebase_Open_Source.git
+cd UniKey_Codebase_Open_Source
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
@@ -30,56 +25,30 @@ python -m pip install -r requirements.txt
 export MUJOCO_GL=egl
 ```
 
-Run the following commands from the repository root.
+## Data Generation for Imitation Learning
 
-## Generate
-
-Start with one mug demonstration and validate the saved trajectory and both videos.
+Generate one successful Hang Mug demonstration and validate both camera streams and the 50 Hz trajectory.
 
 ```bash
 python scripts/demo_hang_mug.py
 python -m policy.utils.validate_dataset data/demo_hang_mug/dataset
 ```
 
-To generate a dataset for any task in the table, choose a new output directory. This example collects ten successful episodes using two workers.
+## Automatic DAgger
+
+Train an ACT policy on one demonstration. When the policy diverges, the expert takes over. UniKey then fine-tunes the policy on the demonstration and recovery.
 
 ```bash
-python -m policy.data_generation.data_generate \
-  --task arrange_table --episodes 10 --workers 2 --seed 0 \
-  --output data/arrange_table
+python scripts/demo_automatic_dagger.py
 ```
 
-The default `--mode stable` replays the task’s recorded targets. Use `--mode normal` to solve the motion stages from keypoint constraints. Each output contains the sampled scenes in `scenes/` and a 50 Hz LeRobot dataset in `dataset/`, including actions, observations, camera videos, and MuJoCo states for replay. Generated scene XML uses local asset paths, so regenerate scenes after moving the checkout.
+## Domain Randomization
 
-## Train an ACT policy
-
-Dense sampling collects complete expert episodes and trains a policy on them. The example below names the checkpoint by its 3,000-frame target. The actual frame count can differ because the generator keeps episodes whole.
+Replay the first demo with new lighting, object textures, backgrounds, and camera calibrations. Both variants keep the original actions.
 
 ```bash
-python -m scripts.policy_training_dense_sampling \
-  --task hang_mug --policy ACT --device cpu --seed 1 --save_dir outputs \
-  --start_dataset_step_number 3000 --total_dataset_step_number 3000 \
-  --incremental_dataset_step_number 1000 --start_training_steps 1000 \
-  --datagen_workers 2 --training_workers 0 --only_generate_training
+python -m policy.data_generation.domain_randomization \
+  --source data/demo_hang_mug/dataset --output data/randomized --variants 2 --seed 7
 ```
 
-Corrective training starts from that checkpoint. It rolls out the policy, detects where it diverges from the expert, restores the simulator there, and collects an expert recovery. The fine-tuner mixes recovery frames with the original demonstrations.
-
-```bash
-python -m scripts.policy_training_corrective \
-  --task hang_mug --policy ACT --device cpu --seed 1 --save_dir outputs \
-  --start_dataset_step_number 3000 --total_dataset_step_number 4000 \
-  --incremental_dataset_step_number 1000 --incremental_training_steps 100 \
-  --training_workers 0 --rollout_batch_size 1 --test_scene_count 1
-```
-
-Keep the task, policy, seed, and save directory the same across both commands. Dense datasets and checkpoints are under `outputs/hang_mug/dense_sample/`. Recovery clips, fine-tuned checkpoints, and evaluation results are under `outputs/hang_mug/corrective/`. Both scripts accept `--help` for resume and evaluation options.
-
-ACT uses the standard installation above. Diffusion training uses the pinned [Codegen LeRobot fork](https://github.com/yfang777/Codegen_lerobot_v0.5.1/tree/ee666d9406af38f5f0ebf8d472eaf1ef313e509f). Pi05 also requires JAX, OpenPI training dependencies, and pretrained weights. See the [Pi05 configuration](configurations/policy/Pi05.yaml) and the [Codegen OpenPI revision](https://github.com/yfang777/Codegen_Openpi/tree/f0932d9c6f5dccd28851078c72da15f942080c1a).
-
-## Repository guide
-
-- [Task configuration](configurations/tasks.yaml) defines the robot, cameras, and judge for each task. [Task programs](assets/solution/) contain the constraints and recorded targets.
-- [Keypoint program solver](keypoint_program_solver/README.md) documents both solver modes.
-- [Policy code](policy/) contains scene sampling, dataset generation, training, evaluation, and corrective collection.
-- [Validation results](VALIDATION.md) summarize the tested workflows. [Third-party notices](THIRD_PARTY_NOTICES.md) list code and asset sources.
+[Training and configuration](docs/training.md) · [Validation](VALIDATION.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

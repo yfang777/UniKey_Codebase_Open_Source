@@ -147,8 +147,8 @@ def collect_recovery_data(
             worker_target = math.ceil(remaining / n_gpus)
             spawns = n_gpus
 
-        print(f"\n[{step_name}] Recovery collection attempt {attempt} on {spawns} GPUs "
-              f"(per-gpu target: {worker_target} frames; remaining: {remaining})")
+        print(f"\n[{step_name}] Recovery collection attempt {attempt} with {spawns} worker(s) "
+              f"(per-worker target: {worker_target} frames; remaining: {remaining})")
         worker_rollout_batch_size = max(1, math.ceil(rollout_batch_size / spawns))
 
         processes = []
@@ -483,13 +483,16 @@ def compose_rgb_recovery_dataset(recovery_records, recovery_seconds,
             episode_states = source_df
         if len(episode_states) != ep_length:
             raise ValueError(f"Recovery state/frame counts differ for {src_path}")
-        state_parts.append(pd.DataFrame({
+        state_data = {
             "episode_index": np.full(ep_length, ep_idx, dtype=np.int64),
             "frame_index": np.arange(ep_length, dtype=np.int64),
             "timestamp": df["timestamp"].to_numpy(dtype=np.float32),
             "state_buf": list(episode_states["state_buf"].values),
             "last_gripper_status": list(episode_states["last_gripper_status"].values),
-        }))
+        }
+        if "render_qpos" in episode_states:
+            state_data["render_qpos"] = list(episode_states["render_qpos"])
+        state_parts.append(pd.DataFrame(state_data))
 
         episode_row = {
             "episode_index": ep_idx,
@@ -1434,8 +1437,7 @@ def main():
         )
 
         print(f"[{step_name}] Training combined policy...")
-        save_ckpt_dir = ckpt_prefix / step_name / "final"
-        save_ckpt_dir.mkdir(parents=True, exist_ok=True)
+        save_ckpt_dir = ckpt_prefix / step_name
 
         training_steps = args.incremental_training_steps
         temp_cfg_path = workspace_root / f"config_{step_name}.yaml"

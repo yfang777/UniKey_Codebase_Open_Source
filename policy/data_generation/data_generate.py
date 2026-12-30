@@ -90,7 +90,8 @@ def collect_episode(task, root, seed, episode, stride, max_attempts, mode="stabl
                 record[f"observation.images.{camera}"] = renderer.render()
             dataset.add_frame({**record, "task": task_cfg["task_description"]})
             states.append(dict(episode_index=episode, frame_index=frame_index,
-                               state_buf=frame["state_buf"], last_gripper_status=frame["last_gripper_status"]))
+                               state_buf=frame["state_buf"], render_qpos=frame["render_qpos"],
+                               last_gripper_status=frame["last_gripper_status"]))
             if "observation.constraint_context" in frame:
                 states[-1]["constraint_context"] = frame["observation.constraint_context"]
         dataset.save_episode(parallel_encoding=False)
